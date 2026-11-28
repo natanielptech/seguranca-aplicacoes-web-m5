@@ -10,7 +10,7 @@ Neste módulo você deixa de apenas **encontrar** e passa a **corrigir e provar*
 1. TESTAR a falha → 2. ENTENDER a causa → 3. CORRIGIR → 4. TESTAR de novo → 5. AUTOMATIZAR o teste
 ```
 
-Use os projetos dos módulos anteriores (cada um tem versão `/vulneravel/**` e `/seguro/**`). Faça as correções em **uma cópia da versão vulnerável**, sem olhar a versão segura, e compare no final.
+Use os projetos dos módulos anteriores (cada um tem versão `/vulneravel/**` e `/seguro/**`) e, para conferir suas correções, o projeto deste módulo ([`laboratorio-desenvolvimento-seguro`](laboratorio-desenvolvimento-seguro), guia em [09](09-laboratorio-java-desenvolvimento-seguro.md)). Faça as correções em **uma cópia da versão vulnerável**, sem olhar a versão segura, e compare no final.
 
 | Tarefa | Projeto | Tópico |
 |---|---|---|

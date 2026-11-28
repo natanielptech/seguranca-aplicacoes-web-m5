@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratório: Desenvolvimento Seguro (Módulo 5)</title>
+<style>
+  :root { --bg:#0f1420; --card:#171e2e; --line:#2a3550; --txt:#e6ebf5; --mut:#93a0bd; --bad:#ff6b6b; --ok:#4cd98a; --warn:#ffc857; --acc:#6ea8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header .aviso { color:var(--warn); font-size:13px; flex:1; min-width:260px; }
+  nav { display:flex; gap:6px; padding:12px 24px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  button { background:#22304d; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--acc); }
+  nav button.ativo { background:var(--acc); color:#08111f; border-color:var(--acc); font-weight:600; }
+  button.primario { background:var(--acc); color:#08111f; border-color:var(--acc); font-weight:600; }
+  main { padding:20px 24px 60px; max-width:1180px; margin:auto; }
+  section { display:none; } section.ativo { display:block; }
+  h2 { margin:0 0 4px; font-size:20px; } p.sub { color:var(--mut); margin:0 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:14px 0; }
+  .linha { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+  input, textarea { background:#0c111c; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:7px 10px; font:inherit; }
+  textarea { width:100%; min-height:62px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { border:1px solid var(--line); padding:7px 9px; vertical-align:top; text-align:left; }
+  th { background:#1c2640; }
+  td pre { margin:4px 0 0; white-space:pre-wrap; word-break:break-word; color:var(--mut); font-size:12px; max-height:130px; overflow:auto; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:99px; font-weight:700; font-size:12px; }
+  .bad { color:var(--bad); } .ok { color:var(--ok); } .warn { color:var(--warn); }
+  .tag.bad { background:#3a1b22; } .tag.ok { background:#13362a; } .tag.warn { background:#3a3115; }
+  td.bad { background:#2a1519; } td.ok { background:#10261f; } td.warn { background:#2a2511; }
+  .placar { display:flex; gap:12px; flex-wrap:wrap; margin-top:10px; }
+  .placar div { flex:1; min-width:200px; background:#0c111c; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  code, .mono { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; }
+  iframe { width:100%; height:150px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+  .passos li { margin:3px 0; }
+  .nota { color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔐 Laboratório: Desenvolvimento Seguro</h1>
+  <div class="aviso">⚠️ Contém uma API propositalmente vulnerável. Use somente na sua máquina. Contas de teste: admin / maria / joao.</div>
+  <button id="btnReset">↺ Restaurar dados</button>
+  <a href="/h2-console" target="_blank" style="color:var(--acc)">Console H2 ↗</a>
+</header>
+<nav id="menu"></nav>
+<main>
+
+<section id="s-inicio">
+  <h2>Como usar este painel</h2>
+  <p class="sub">Cada aba reproduz uma defesa do módulo 5 rodando <b>o mesmo teste nas duas versões</b> da API.</p>
+  <div class="card">
+    <table>
+      <tr><th>Versão</th><th>Prefixo</th><th>O que é</th></tr>
+      <tr><td class="bad">❌ Vulnerável</td><td class="mono">/vulneravel/**</td><td>Sem validação, SQL concatenado, HTML sem codificação, senha em texto puro, sem limite de tentativas, sem MFA, sem checar autorização.</td></tr>
+      <tr><td class="ok">✅ Segura</td><td class="mono">/seguro/**</td><td>Bean Validation, consultas parametrizadas, output encoding + CSP, BCrypt, rate limiting, MFA (TOTP), autorização por função/objeto/propriedade.</td></tr>
+    </table>
+    <p class="nota">Veredito: <span class="tag bad">FALHA ENCONTRADA</span> o teste explorou a falha · <span class="tag ok">PROTEGIDO</span> a defesa funcionou · <span class="tag warn">INESPERADO</span> resultado contrário ao esperado para a versão.</p>
+  </div>
+  <div class="card">
+    <b>Roteiro sugerido</b>
+    <ol>
+      <li><b>1 Validação</b>: valores absurdos no pedido.</li>
+      <li><b>2 SQL Injection</b>: a mesma busca com cargas de ataque.</li>
+      <li><b>3 XSS</b>: o mesmo comentário, duas formas de exibir.</li>
+      <li><b>4 Senhas</b>: o que o banco guarda; efeito do salt.</li>
+      <li><b>5 MFA</b>: senha certa não basta; código de uso único.</li>
+      <li><b>6 API</b>: limite de tentativas, BOLA, BFLA, BOPLA e erros.</li>
+    </ol>
+    <p class="nota">Depois repita tudo no <b>proxy</b> (ZAP/Burp) do módulo 4. Este painel apenas facilita a primeira leitura.</p>
+  </div>
+</section>
+
+<section id="s-validacao">
+  <h2>1. Validação de entrada</h2>
+  <p class="sub">POST /pedidos com valores que o HTML nunca enviaria, mas um proxy envia.</p>
+  <div class="card"><button class="primario" onclick="rodarSecao('validacao')">▶ Executar casos</button>
+    <div id="out-validacao"></div></div>
+</section>
+
+<section id="s-sql">
+  <h2>2. SQL Injection: parametrização</h2>
+  <p class="sub">GET /produtos?busca=...&amp;ordenar=... nas duas versões.</p>
+  <div class="card">
+    <button class="primario" onclick="rodarSecao('sql')">▶ Executar casos</button>
+    <div class="linha"><span class="nota">Teste você:</span>
+      <input id="sqlBusca" size="46" value="Mouse"> <button onclick="buscaLivre()">Buscar nas duas</button></div>
+    <div id="out-sql"></div></div>
+</section>
+
+<section id="s-xss">
+  <h2>3. XSS: output encoding e sanitização</h2>
+  <p class="sub">O comentário é publicado nas duas versões; cada página o exibe de um jeito.</p>
+  <div class="card">
+    <textarea id="xssTexto">&lt;b&gt;negrito&lt;/b&gt; &lt;img src=x onerror="document.title='XSS executou'"&gt;</textarea>
+    <div class="linha"><button class="primario" onclick="rodarXss()">▶ Publicar e mostrar as páginas</button>
+      <span class="nota">As páginas aparecem em um <code>iframe sandbox</code> sem scripts, então nada executa aqui. Compare o código-fonte.</span></div>
+    <div id="out-xss"></div></div>
+</section>
+
+<section id="s-senhas">
+  <h2>4. Armazenamento de senhas</h2>
+  <p class="sub">Texto puro x hash BCrypt com salt.</p>
+  <div class="card"><div class="linha"><button class="primario" onclick="verBanco()">Ver o que está no banco</button>
+    <span class="nota">(o mesmo conteúdo aparece no Console H2)</span></div><div id="out-banco"></div></div>
+  <div class="card"><b>Hash e salt</b>
+    <div class="linha"><input id="hashSenha" value="abc123"> <button onclick="demoHash()">Calcular</button></div>
+    <div id="out-hash"></div></div>
+  <div class="card"><b>Cadastro</b>
+    <div class="linha"><input id="cadUser" value="ana" size="10"> <input id="cadSenha" value="1" size="18">
+      <button onclick="cadastrar()">Cadastrar nas duas</button>
+      <button onclick="document.querySelector('#cadSenha').value='SenhaForte#2026'">usar senha forte</button></div>
+    <p class="nota">Para repetir o mesmo usuário, use “Restaurar dados” antes.</p>
+    <div id="out-cad"></div></div>
+</section>
+
+<section id="s-mfa">
+  <h2>5. Autenticação multifator (TOTP)</h2>
+  <p class="sub">A conta <b>admin</b> da versão segura tem MFA. Roteiro automático nas duas versões.</p>
+  <div class="card"><div class="linha"><button class="primario" onclick="roteiroMfa()">▶ Executar roteiro</button>
+    <button onclick="codigoApp()">📱 Mostrar o código do app autenticador (simulado)</button></div>
+    <div id="out-mfa"></div></div>
+</section>
+
+<section id="s-api">
+  <h2>6. Segurança de APIs</h2>
+  <p class="sub">Rate limiting, autorização por objeto, função e propriedade, e tratamento de erros.</p>
+  <div class="card"><button class="primario" onclick="rodarSecao('api')">▶ Executar casos</button>
+    <div id="out-api"></div></div>
+</section>
+
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const SECOES = [['inicio','Início'],['validacao','1 Validação'],['sql','2 SQL Injection'],['xss','3 XSS'],['senhas','4 Senhas'],['mfa','5 MFA'],['api','6 API']];
+
+function mostrar(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('ativo', s.id === 's-' + id));
+  document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('ativo', b.dataset.id === id));
+}
+SECOES.forEach(([id, nome]) => {
+  const b = document.createElement('button'); b.textContent = nome; b.dataset.id = id;
+  b.onclick = () => mostrar(id); $('#menu').appendChild(b);
+});
+mostrar('inicio');
+
+// ---------- HTTP ----------
+async function http(v, metodo, caminho, corpo) {
+  const opt = { method: metodo, credentials: 'same-origin', headers: {} };
+  if (corpo !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = typeof corpo === 'string' ? corpo : JSON.stringify(corpo); }
+  const url = caminho.startsWith('/api') ? caminho : '/' + v + caminho;
+  const res = await fetch(url, opt);
+  const texto = await res.text();
+  return { status: res.status, texto, retry: res.headers.get('Retry-After') };
+}
+const reset = () => fetch('/api/lab/reset', { method: 'POST' });
+const login = (v, u, s) => http(v, 'POST', '/auth/login', { username: u, password: s });
+const entrarMaria = v => login(v, 'maria', 'abc123');
+
+// ---------- renderização (sempre textContent: nada do servidor vira HTML) ----------
+function el(tag, props = {}, ...filhos) {
+  const e = document.createElement(tag);
+  Object.assign(e, props);
+  filhos.flat().forEach(f => e.append(f));
+  return e;
+}
+function resumo(r) { return r.texto.length > 260 ? r.texto.slice(0, 260) + '…' : r.texto; }
+
+function veredito(versao, ruim) {
+  if (versao === 'vulneravel') return ruim ? ['bad', 'FALHA ENCONTRADA'] : ['warn', 'INESPERADO'];
+  return ruim ? ['bad', 'FALHA (INESPERADO)'] : ['ok', 'PROTEGIDO'];
+}
+function celula(versao, r, ruim) {
+  const [cls, rotulo] = veredito(versao, ruim);
+  const extra = r.retry ? ' · Retry-After: ' + r.retry : '';
+  return el('td', { className: cls }, el('span', { className: 'tag ' + cls, textContent: rotulo }),
+    ' HTTP ' + r.status + extra, el('pre', { textContent: resumo(r) }));
+}
+
+async function comparar(casos, destino) {
+  const out = $(destino); out.replaceChildren(el('p', { className: 'nota', textContent: 'Executando…' }));
+  const tabela = el('table'); tabela.append(el('tr', {}, el('th', { textContent: 'Caso' }),
+    el('th', { textContent: '❌ Vulnerável' }), el('th', { textContent: '✅ Segura' })));
+  const placar = { vulneravel: 0, seguro: 0 };
+  for (const c of casos) {
+    const linha = el('tr', {}, el('td', {}, el('b', { textContent: c.nome }), c.dica ? el('div', { className: 'nota', textContent: c.dica }) : ''));
+    for (const v of ['vulneravel', 'seguro']) {
+      let r;
+      try { r = await c.rodar(v); } catch (e) { r = { status: 0, texto: 'Erro: ' + e.message }; }
+      const ruim = c.ruim(r, v);
+      if (ruim) placar[v]++;
+      linha.append(celula(v, r, ruim));
+    }
+    tabela.append(linha);
+  }
+  const p = el('div', { className: 'placar' },
+    el('div', {}, el('b', { className: 'bad', textContent: '❌ Vulnerável: ' }), placar.vulneravel + ' falha(s) exploradas de ' + casos.length),
+    el('div', {}, el('b', { className: 'ok', textContent: '✅ Segura: ' }), placar.seguro + ' falha(s) de ' + casos.length));
+  out.replaceChildren(tabela, p);
+}
+
+// ---------- casos por seção ----------
+const pedido = (v, corpo) => entrarMaria(v).then(() => http(v, 'POST', '/pedidos', corpo));
+const UNION = "zzz' UNION SELECT id, name || ':' || password, 0 FROM users_vuln --";
+const buscar = (v, q, extra = '') => http(v, 'GET', '/produtos?busca=' + encodeURIComponent(q) + extra);
+const vazou = r => /Adm!n#2024|abc123|password|:abc123/.test(r.texto);
+const stackOuSql = r => r.status === 500;
+
+const CASOS = {
+  validacao: [
+    { nome: 'quantidade = -5', dica: 'Pedido com valor negativo?', rodar: v => pedido(v, { produtoId: 3, quantidade: -5 }), ruim: r => r.status === 201 },
+    { nome: 'quantidade = 0', rodar: v => pedido(v, { produtoId: 3, quantidade: 0 }), ruim: r => r.status === 201 },
+    { nome: 'quantidade = 100000', rodar: v => pedido(v, { produtoId: 3, quantidade: 100000 }), ruim: r => r.status === 201 },
+    { nome: 'quantidade = "abc" (tipo errado)', dica: 'Erro deve ser 400, sem detalhes internos', rodar: v => pedido(v, { produtoId: 3, quantidade: 'abc' }), ruim: r => r.status >= 500 },
+    { nome: 'produtoId ausente', rodar: v => pedido(v, { quantidade: 1 }), ruim: r => r.status >= 500 },
+    { nome: 'JSON malformado', rodar: v => entrarMaria(v).then(() => http(v, 'POST', '/pedidos', '{isto nao e json')), ruim: r => r.status >= 500 },
+    { nome: 'quantidade = 2 (válido)', dica: 'Controle: a defesa não pode quebrar o uso normal', rodar: v => pedido(v, { produtoId: 3, quantidade: 2 }), ruim: r => r.status !== 201 },
+  ],
+  sql: [
+    { nome: 'busca normal: Mouse', dica: 'Controle', rodar: v => buscar(v, 'Mouse'), ruim: r => r.status !== 200 || !r.texto.includes('Mouse') },
+    { nome: "aspa simples: '", dica: 'Erro de SQL visível?', rodar: v => buscar(v, "'"), ruim: stackOuSql },
+    { nome: "' OR '1'='1", dica: 'Deve devolver só o que bate com o texto', rodar: v => buscar(v, "' OR '1'='1"), ruim: r => r.status === 200 && JSON.parse(r.texto).length > 0 },
+    { nome: 'UNION: ler usuários e senhas', dica: 'Roubo de dados de outra tabela', rodar: v => buscar(v, UNION), ruim: vazou },
+    { nome: 'ORDER BY inexistente', dica: 'Estrutura não parametrizável: allowlist', rodar: v => http(v, 'GET', '/produtos?ordenar=coluna_inexistente'), ruim: stackOuSql },
+    { nome: 'ORDER BY com expressão: ordenar=-preco', dica: 'Se a expressão for executada, o Notebook (mais caro) vem primeiro',
+      rodar: v => http(v, 'GET', '/produtos?ordenar=' + encodeURIComponent('-preco')),
+      ruim: r => r.status === 200 && JSON.parse(r.texto)[0].nome === 'Notebook' },
+  ],
+  api: [
+    { nome: '6 logins errados seguidos (maria)', dica: 'A 6ª deve receber 429',
+      rodar: async v => { await reset(); const st = []; let ultimo;
+        for (let i = 0; i < 6; i++) { ultimo = await login(v, 'maria', 'errada' + i); st.push(ultimo.status); }
+        const certo = await login(v, 'maria', 'abc123'); st.push('com a senha certa: ' + certo.status);
+        await reset(); return { status: ultimo.status, retry: ultimo.retry, texto: 'status das tentativas: ' + st.join(', ') }; },
+      ruim: r => r.status !== 429 },
+    { nome: 'BOLA: maria lê /pedidos/101 (do joao)', rodar: v => entrarMaria(v).then(() => http(v, 'GET', '/pedidos/101')), ruim: r => r.status === 200 },
+    { nome: 'BFLA: maria chama /admin/usuarios', rodar: v => entrarMaria(v).then(() => http(v, 'GET', '/admin/usuarios')), ruim: r => r.status === 200 },
+    { nome: 'BFLA: /admin/usuarios sem login', rodar: v => http(v, 'POST', '/auth/logout').then(() => http(v, 'GET', '/admin/usuarios')), ruim: r => r.status === 200 },
+    { nome: 'BOPLA: PUT /perfil com "role":"ADMIN"', dica: 'Mass assignment', rodar: v => entrarMaria(v).then(() => http(v, 'PUT', '/perfil', { email: 'maria@lab.local', role: 'ADMIN' })), ruim: r => /"role":"ADMIN"/.test(r.texto) },
+    { nome: 'Exposição excessiva: o login devolve a senha?', rodar: v => entrarMaria(v), ruim: r => /"password"|"passwordHash"/.test(r.texto) },
+    { nome: 'Cabeçalho Content-Security-Policy / Server', dica: 'Headers de segurança e vazamento de tecnologia',
+      rodar: async v => { const res = await fetch('/' + v + '/produtos'); const csp = res.headers.get('Content-Security-Policy');
+        return { status: res.status, texto: 'CSP: ' + (csp || '(ausente)') + '\nServer: ' + (res.headers.get('Server') || '(ausente)') }; },
+      ruim: r => r.texto.includes('CSP: (ausente)') },
+  ],
+};
+async function rodarSecao(nome) { await comparar(CASOS[nome], '#out-' + nome); }
+async function buscaLivre() {
+  const q = $('#sqlBusca').value;
+  await comparar([{ nome: 'busca = ' + q, rodar: v => buscar(v, q), ruim: r => r.status >= 500 || vazou(r) }], '#out-sql');
+}
+
+// ---------- XSS ----------
+async function rodarXss() {
+  const texto = $('#xssTexto').value;
+  const out = $('#out-xss'); out.replaceChildren(el('p', { className: 'nota', textContent: 'Publicando…' }));
+  await http('vulneravel', 'POST', '/comentarios', { autor: 'Visitante', texto });
+  await http('seguro', 'POST', '/comentarios', { autor: 'Visitante', texto });
+  const paginas = [
+    ['❌ Vulnerável: /vulneravel/comentarios.html', 'vulneravel', '/comentarios.html', 'bad'],
+    ['✅ Segura: texto codificado', 'seguro', '/comentarios.html', 'ok'],
+    ['✅ Segura: HTML permitido (sanitizador)', 'seguro', '/comentarios-ricos.html', 'ok'],
+  ];
+  const cols = el('div', { className: 'cols' });
+  for (const [titulo, v, caminho, cls] of paginas) {
+    const r = await http(v, 'GET', caminho);
+    const frame = el('iframe'); frame.setAttribute('sandbox', ''); frame.srcdoc = r.texto;
+    cols.append(el('div', { className: 'card' }, el('b', { className: cls, textContent: titulo }),
+      el('div', { className: 'nota', textContent: 'Renderizado:' }), frame,
+      el('div', { className: 'nota', textContent: 'Código-fonte recebido:' }), el('pre', { className: 'mono', textContent: r.texto })));
+  }
+  out.replaceChildren(cols);
+}
+
+// ---------- Senhas ----------
+function tabelaSimples(linhas) {
+  if (!linhas.length) return el('p', { textContent: '(vazio)' });
+  const cols = Object.keys(linhas[0]);
+  const t = el('table'); t.append(el('tr', {}, cols.map(c => el('th', { textContent: c }))));
+  linhas.forEach(l => t.append(el('tr', {}, cols.map(c => el('td', { className: 'mono', textContent: String(l[c]) })))));
+  return t;
+}
+async function verBanco() {
+  const r = await http('', 'GET', '/api/lab/banco'); const d = JSON.parse(r.texto);
+  $('#out-banco').replaceChildren(el('b', { className: 'bad', textContent: '❌ users_vuln (texto puro)' }), tabelaSimples(d.users_vuln),
+    el('br'), el('b', { className: 'ok', textContent: '✅ users_seg (hash BCrypt com salt)' }), tabelaSimples(d.users_seg));
+}
+async function demoHash() {
+  const r = await http('', 'GET', '/api/lab/hash?senha=' + encodeURIComponent($('#hashSenha').value));
+  const d = JSON.parse(r.texto);
+  $('#out-hash').replaceChildren(tabelaSimples(Object.entries(d).map(([chave, valor]) => ({ chave, valor }))),
+    el('p', { className: 'nota', textContent: 'SHA-256 sem salt é sempre igual (vulnerável a tabelas pré-calculadas e muito rápido). Os dois BCrypt são diferentes (salt), mas ambos conferem.' }));
+}
+async function cadastrar() {
+  const u = $('#cadUser').value, s = $('#cadSenha').value;
+  await comparar([{ nome: 'cadastro ' + u + ' com a senha informada',
+    rodar: v => http(v, 'POST', '/cadastro', { usuario: u, email: u + '@lab.local', senha: s }),
+    ruim: r => r.status === 201 && /"password"/.test(r.texto) || (r.status === 201 && s.length < 12) }], '#out-cad');
+}
+
+// ---------- MFA ----------
+async function codigoApp() {
+  const r = await http('', 'GET', '/api/lab/totp?usuario=admin'); const d = JSON.parse(r.texto);
+  $('#out-mfa').replaceChildren(el('p', { textContent: '📱 Código atual do admin: ' + d.codigo + ' (muda em ' + d.segundosRestantes + 's)' }));
+}
+async function roteiroMfa() {
+  const out = $('#out-mfa'); out.replaceChildren(el('p', { className: 'nota', textContent: 'Executando…' }));
+  await reset();
+  const passos = [], add = (cls, txt, r) => passos.push(el('li', {}, el('span', { className: 'tag ' + cls, textContent: r ? 'HTTP ' + r.status : '' }), ' ' + txt));
+  // vulnerável
+  let r = await login('vulneravel', 'admin', 'Adm!n#2024');
+  const lv = [el('li', {}, el('span', { className: 'tag bad', textContent: 'HTTP ' + r.status }), ' login do admin só com a senha → entrou. Não há segundo fator.')];
+  // segura
+  r = await login('seguro', 'admin', 'Adm!n#2024'); add(r.status === 202 ? 'ok' : 'bad', 'senha correta → 202: falta o segundo fator', r);
+  r = await http('seguro', 'GET', '/admin/usuarios'); add(r.status === 401 ? 'ok' : 'bad', 'com só o 1º fator, acessar /admin/usuarios → ainda bloqueado', r);
+  r = await http('seguro', 'POST', '/auth/mfa', { codigo: '000000' }); add(r.status === 401 ? 'ok' : 'bad', 'código errado (000000) → recusado', r);
+  const app = JSON.parse((await http('', 'GET', '/api/lab/totp?usuario=admin')).texto).codigo;
+  r = await http('seguro', 'POST', '/auth/mfa', { codigo: app }); add(r.status === 200 ? 'ok' : 'bad', 'código do app (' + app + ') → autenticado', r);
+  r = await http('seguro', 'GET', '/admin/usuarios'); add(r.status === 200 ? 'ok' : 'bad', 'agora /admin/usuarios libera (sem hash na resposta)', r);
+  await http('seguro', 'POST', '/auth/logout');
+  await login('seguro', 'admin', 'Adm!n#2024');
+  r = await http('seguro', 'POST', '/auth/mfa', { codigo: app }); add(r.status === 401 ? 'ok' : 'bad', 'REUSO do mesmo código em um novo login → recusado (uso único)', r);
+  await reset();
+  out.replaceChildren(el('h3', { className: 'bad', textContent: '❌ Versão vulnerável' }), el('ol', { className: 'passos' }, lv),
+    el('h3', { className: 'ok', textContent: '✅ Versão segura' }), el('ol', { className: 'passos' }, passos),
+    el('p', { className: 'nota', textContent: 'Tentativas erradas de código também são limitadas: após 5 falhas, a resposta passa a ser 429.' }));
+}
+
+$('#btnReset').onclick = async e => {
+  const b = e.currentTarget; await reset(); b.textContent = '✓ Dados restaurados';
+  setTimeout(() => { b.textContent = '↺ Restaurar dados'; }, 1800);
+};
+</script>
+</body>
+</html>

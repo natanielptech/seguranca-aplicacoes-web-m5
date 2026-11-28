@@ -38,6 +38,7 @@ Em cada tópico aparece o **código vulnerável**, o **código protegido** e o *
 | 6 | [06-seguranca-de-apis.md](06-seguranca-de-apis.md) | Autenticação, autorização, exposição de dados, rate limiting, tokens | 25 min |
 | 7 | [07-laboratorio-e-exercicios.md](07-laboratorio-e-exercicios.md) | Laboratório guiado, exercícios, gabarito | 5 min + prática |
 | 8 | [08-resumo-e-glossario.md](08-resumo-e-glossario.md) | Resumo, checklist do desenvolvedor, glossário, referências | 5 min |
+| 9 | [09-laboratorio-java-desenvolvimento-seguro.md](09-laboratorio-java-desenvolvimento-seguro.md) | Projeto Java/Spring Boot: API vulnerável x segura, painel e testes ([código](laboratorio-desenvolvimento-seguro)) | extra |
 
 ## Mapa do módulo
 
@@ -70,4 +71,4 @@ Cada camada assume que a anterior pode falhar.
 
 ## Conexão com o laboratório
 
-Os projetos Spring Boot dos módulos anteriores (`laboratorio-sqli`, `laboratorio-xss` e `laboratorio-testes`) já trazem as versões **vulnerável** e **segura** lado a lado. Neste módulo você vai **explicar e justificar** cada correção que já viu funcionando.
+Os projetos Spring Boot dos módulos anteriores (`laboratorio-sqli`, `laboratorio-xss` e `laboratorio-testes`) já trazem as versões **vulnerável** e **segura** lado a lado. Este módulo tem o seu próprio projeto, [`laboratorio-desenvolvimento-seguro`](laboratorio-desenvolvimento-seguro) (guia no arquivo 9), que reúne as defesas de **validação, SQL, XSS, senhas com BCrypt, MFA (TOTP) e API**, com painel e testes automatizados.
